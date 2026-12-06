@@ -1,0 +1,7 @@
+# Disk classifiers (Kaggle, Python 3.13, TensorFlow with Keras 3)
+tensorflow
+kagglehub
+scikit-learn
+seaborn
+pandas
+matplotlib

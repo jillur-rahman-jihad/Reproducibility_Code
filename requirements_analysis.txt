@@ -1,0 +1,8 @@
+# Reference-standard tools, EUCAST interpretation and paired statistics
+numpy
+pandas
+scipy
+pillow
+python-docx
+openpyxl
+torch          # loss_analysis/rv_loss_check.py only
