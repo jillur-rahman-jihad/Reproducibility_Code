@@ -6,10 +6,11 @@ inhibition zones, with either the standard BCE mask loss or BCE + radial varianc
 Settings (same for both losses):
     backbone      COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x (COCO-pretrained)
     input         resized to 512 x 512 for training and testing
-    augmentation  rotation by 0/90/180/270 degrees, horizontal flip (p = 0.5)
+    augmentation  random scaling (0.8-1.2), rotation by 0/90/180/270 degrees,
+                  horizontal and vertical flips (p = 0.5 each)
     solver        batch 4, base LR 0.00025, 12,000 iterations
     radial loss   lambda_Rad = 0.1; masks with total probability < 5 contribute zero
-    evaluation    COCO AP on the test set; detection score threshold 0.05 (bce) or 0.5 (radial)
+    evaluation    COCO AP on the test set, identical for both losses
     mask format   bitmask
     GPU           NVIDIA Tesla T4 (TORCH_CUDA_ARCH_LIST = 7.5)
 
@@ -87,8 +88,11 @@ class Trainer(DefaultTrainer):
     def build_train_loader(cls, cfg):
         augs = [
             T.Resize(shape=(512, 512)),
+            T.ResizeScale(min_scale=0.8, max_scale=1.2, target_height=512, target_width=512),
+            T.FixedSizeCrop(crop_size=(512, 512), pad=True, seg_pad_value=0),
             T.RandomRotation(angle=[0, 90, 180, 270], sample_style="choice"),
-            T.RandomFlip(prob=0.5, horizontal=True),
+            T.RandomFlip(prob=0.5, horizontal=True, vertical=False),
+            T.RandomFlip(prob=0.5, horizontal=False, vertical=True),
         ]
         mapper = DatasetMapper(cfg, is_train=True, augmentations=augs, use_instance_mask=True)
         return build_detection_train_loader(cfg, mapper=mapper)
@@ -125,12 +129,9 @@ def main():
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--dataset-dir", help="Roboflow COCO export with train/ and test/ folders")
     ap.add_argument("--output-dir")
-    ap.add_argument("--eval-score-thresh", type=float,
-                    help="detection score threshold for the COCO evaluation "
-                         "(default as in the reported runs: 0.05 for bce, 0.5 for radial)")
+    ap.add_argument("--eval-score-thresh", type=float, default=0.05,
+                    help="detection score threshold for the COCO evaluation (default 0.05, both losses)")
     args = ap.parse_args()
-    if args.eval_score_thresh is None:
-        args.eval_score_thresh = 0.5 if args.loss == "radial" else 0.05
     args.output_dir = args.output_dir or f"output_{args.loss}_seed{args.seed}"
     os.makedirs(args.output_dir, exist_ok=True)
 

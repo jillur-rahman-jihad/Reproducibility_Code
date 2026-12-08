@@ -10,3 +10,5 @@ matplotlib==3.10.0
 pycocotools==2.0.11
 opencv-python-headless==4.14.0.94
 roboflow==1.7.3
+# measurement/measure_zones.py also loads the Keras disk classifier:
+tensorflow
